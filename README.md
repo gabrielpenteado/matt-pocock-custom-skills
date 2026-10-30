@@ -120,13 +120,14 @@ A periodic audit of the project's knowledge base. Not part of the normal dev loo
 
 ### 8. `prime/SKILL.md` — New Skill (Promoted)
 
-An explicit, on-demand version of the **Session start** instructions from #4: reads `AGENTS.md`/`CLAUDE.md`, `CONTEXT.md` (or `CONTEXT-MAP.md`), and everything under `docs/agents/` (`project-state.md`, `architecture.md`, `domain.md`, `issue-tracker.md`), skims the codebase, then names the **frontier** — the next ticket ready to pick up, cross-checked against wherever tickets actually live in case `project-state.md` went stale — and stops.
+An explicit, on-demand way to resume a ticket-based project in a fresh session. It reads the minimum — `AGENTS.md`/`CLAUDE.md` (if the harness hasn't loaded it), `project-state.md`, and `issue-tracker.md` — then verifies the **frontier** (the next ticket ready to pick up) against the tracker and stops.
 
-- **Never implements** — reports the frontier ticket and confirms it's ready to start, nothing more
-- **Verifies before trusting** — if `project-state.md` names a ticket that's already done or still blocked, it walks to the real frontier and flags the mismatch instead of repeating stale state
-- **Works with no docs at all** — explores the repo directly and says so, instead of stalling
+- **Never implements, never writes** — reports the frontier ticket and confirms it's ready to start, nothing more
+- **Verifies before trusting** — `project-state.md` is the starting candidate, not the authority; a candidate that's done, blocked, or claimed is walked forward to the real frontier and the mismatch flagged
+- **Widens only on demand** — `architecture.md`, `domain.md`, `CONTEXT.md`, git history, and source files are read only when the candidate ticket needs them or the docs look unreliable; `git status` is checked once for uncommitted changes
+- **Not an entry point** — with no `docs/agents/issue-tracker.md` (a new repo, or one that hasn't entered the flow), it stops and points to `/setup-matt-pocock-skills` then `/grill-with-docs` instead of exploring the repo
 
-**Problem solved:** #4's `## Agent skills` block tells an agent to read those files at session start, but that's a passive instruction living in `AGENTS.md` — not every harness re-reads and acts on it the same way at the top of every session. `/prime` is the same job as an explicit command you can run yourself, on any harness, whenever you're picking a ticket-based project back up.
+**Problem solved:** the passive **Session start** block in `AGENTS.md` (#4) isn't re-read and acted on the same way by every harness. `/prime` is that job as an explicit command, kept cheap by loading context in layers instead of everything up front.
 
 ---
 
@@ -146,9 +147,10 @@ Migrates tickets off a **local-markdown** tracker onto GitHub Issues, wiring eac
 
 ```
 New session (explicit):
-  /prime  (reads project-state.md + architecture.md + CONTEXT.md + issue-tracker.md,
-           skims the codebase, names the frontier ticket, stops)
+  /prime  (reads project-state.md + issue-tracker.md, verifies the frontier ticket
+           against the tracker, loads other docs only if that ticket needs them, stops)
     — same job as the passive "Session start" instructions in AGENTS.md, on demand
+    — resumes the flow; on a new repo, start with /setup-matt-pocock-skills → /grill-with-docs
 
 Normal flow (per ticket):
 /grill-with-docs  (creates CONTEXT.md, ADRs, architecture.md)
