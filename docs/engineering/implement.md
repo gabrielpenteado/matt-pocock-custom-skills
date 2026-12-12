@@ -28,6 +28,8 @@ The idea `implement` runs on is the **seam** — the stable interface a feature 
 
 Around that core it keeps the loop tight — typecheck often, run single test files as it goes, run the whole suite once at the end — then closes out with a review pass and a commit to the current branch. A ticketed commit ends with the ticket reference in the format your tracker's `docs/agents/issue-tracker.md` prescribes (set up by [setup-matt-pocock-skills](https://aihero.dev/skills-setup-matt-pocock-skills)).
 
+Two gates keep the diff from growing past the ticket. The work stays **inside the ticket's scope**: a dead-code cleanup, a better refactor or an unrelated bug found on the way is a separate ticket, named in the report rather than folded in. And the commit lands **on green**: when a check was already red before the work started, the report says so, so the old failure isn't buried under the new change.
+
 ## Where it fits
 
 `implement` is the build step near the end of the main chain, just before the review:

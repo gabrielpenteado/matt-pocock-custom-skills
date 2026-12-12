@@ -21,6 +21,7 @@ The original skills are excellent for building code, but they have a gap: **proj
 This fork closes that gap with:
 
 - **`/update-project-state`** — a dedicated skill that preserves project memory after development work
+- **`/review-docs`** — the doc review it calls: given a diff, reports which of `architecture.md`, `AGENTS.md`, `CONTEXT.md` or the ADRs the change made stale, and the sentence to edit
 - **`/audit-project-knowledge`** — a periodic audit that catches contradictions, drift, and stale data across all project docs
 - **Session start instructions** — every new agent session reads whatever of `project-state.md`, `architecture.md`, `CONTEXT.md`, and `issue-tracker.md` exists before doing anything else (`architecture.md` and `CONTEXT.md` are created lazily by `/grill-with-docs`, so a fresh session may not have them yet)
 
@@ -32,10 +33,7 @@ A new engineering skill that maintains project memory after development work:
 
 - **Updates `project-state.md`** — rewrites the Frontier section, appends to the Completed log (with the ticket reference), and derives the Frontier from the tracker rather than session memory
 - **Marks tickets as done** — `[x]` on all checkboxes for local files; closes the issue for GitHub/GitLab (no `done` label — closing is what clears native blockers)
-- **Analyzes `architecture.md`** — flags if the system structure changed, suggests review
-- **Analyzes `AGENTS.md`** — detects new permanent engineering rules, suggests addition
-- **Analyzes `CONTEXT.md`** (single or multi-context) — detects new domain concepts, suggests `/grill-with-docs`
-- **Analyzes ADRs** — detects decisions that need documentation, suggests `/grill-with-docs`
+- **Runs `/review-docs`** — four near-identical "analyze doc X" steps collapsed into one skill call; it returns, per doc, whether the change made it stale
 - **Generates a final report** — lists what was updated and what needs human review with concrete next actions
 
 **Problem solved:** The original had no instructions to keep project docs in sync. Code gets built, but `project-state.md` and `architecture.md` go stale. Tickets get marked as done but their checkboxes stay empty.
@@ -44,13 +42,15 @@ A new engineering skill that maintains project memory after development work:
 
 ### 2. `implement/SKILL.md` — Upstream + Chaining
 
-Reverted to the original upstream. The only addition is a chaining line — but the order matters:
+Reverted to the original upstream, plus two rules and the chaining line. The order matters:
 
 ```
 /code-review  →  /update-project-state  →  COMMIT
 ```
 
 The commit happens **after** `/update-project-state`, so project-state updates, ticket marks, and review flags are all included in the same commit.
+
+The two rules close the two ways a ticket's diff grows past the ticket: **stay inside the ticket's scope** (an unrelated cleanup or bug goes in the report as a separate ticket, not in the diff) and **don't commit on red** (if a check was already failing before the work started, say so instead of folding its fix in).
 
 If the work belongs to a ticket, the commit ends with a ticket reference in the format configured in `docs/agents/issue-tracker.md`: `Ticket: NN` for the local tracker (never `#NN`, which GitHub could link to an unrelated PR), `(#NN)` for GitHub, and `(#NN)` for GitLab issues (merge requests are `!NN`).
 
@@ -143,6 +143,21 @@ Migrates tickets off a **local-markdown** tracker onto GitHub Issues, wiring eac
 
 ---
 
+### 10. `review-docs/SKILL.md` — New Skill (Promoted)
+
+The doc review as a skill of its own, so that `/update-project-state` and a standalone end-of-phase check read the same rules.
+
+- **Takes a diff, not a session** — pins a fixed point (`HEAD~1` by default, a branch or commit when given), reads the shape of the change (`--stat`, `--name-status`), and opens a hunk only when a path alone is ambiguous
+- **Applies explicit triggers** — a doc is in play only when the change hits one: a module, dependency, data flow or boundary (`architecture.md`); a rule now mandatory for every change (`AGENTS.md`); a new or renamed domain term (`CONTEXT.md`); a hard-to-reverse decision (`docs/adr/`)
+- **Reads only the section at risk** — greps the module name, term or ticket number, then quotes the sentence that no longer holds or names the statement the change requires
+- **Reports, never edits** — a table of doc / status / where / proposed change, plus the rewrite, plus the action (`/grill-with-docs` for a term or an ADR). "No doc needs to change" is a valid result
+
+**Problem solved:** the four analysis steps in `/update-project-state` were four near-copies of the same judgement, each with its own prose about what counts. Now there is one place that decides, and `/update-project-state` is the step that calls it.
+
+**When it runs:** you don't type it — `/update-project-state` calls it on the diff of the work it is recording. Reach for it directly at the end of a phase, or when a change moved structure, standards, domain language or a real trade-off.
+
+---
+
 ## The Flow
 
 ```
@@ -162,7 +177,8 @@ Normal flow (per ticket):
    /implement
      1. /tdd
      2. /code-review
-     3. /update-project-state  (updates docs, marks ticket, flags review needs)
+     3. /update-project-state  (updates project-state.md, marks the ticket done)
+          └─ /review-docs       (reports which memory docs the diff made stale)
      4. COMMIT                  (everything in one commit)
 
 Periodic maintenance:

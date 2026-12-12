@@ -1,0 +1,3 @@
+interface:
+  display_name: "Review Docs"
+  short_description: "Decide which memory docs a diff makes stale"
