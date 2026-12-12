@@ -52,6 +52,7 @@ A starting situation that generates work, then merges onto the main flow.
 Not feature work — upkeep.
 
 - **`/improve-codebase-architecture`** — run whenever you have a spare moment to keep the codebase good for agents to operate in. It surfaces **deepening opportunities**; picking one _generates an idea_ you can take into the main flow at `/grill-with-docs`. It's the survey that finds the candidates; **`/codebase-design`** (below) is the bench you design the chosen one on.
+- **`/review-docs`** — the diff-sized half of upkeep: give it a fixed point and it reports which memory docs that change made **stale** — `architecture.md`, `AGENTS.md`, `CONTEXT.md`, an ADR — with the sentence to replace. `/update-project-state` runs it on every ticket, so reach for it yourself at the end of a phase or before a PR; the writing stays with the human or `/grill-with-docs`.
 - **`/audit-project-knowledge`** — periodic audit of the project's knowledge base: finds duplicate rules, outdated docs, contradictions, and knowledge drift across AGENTS.md, architecture.md, project-state.md, CONTEXT.md, and ADRs. Run monthly or after major milestones — it reports problems and suggests the right skill to fix each one, but never modifies files automatically.
 
 ## Vocabulary underneath
